@@ -45,9 +45,6 @@ func updateGeoLite2Country() {
 
 	verbose("Updating GeoLite2-Country.mmdb")
 
-	tmpDir := os.TempDir()
-	gzFile := filepath.Join(tmpDir, "GeoLite2-Country.tar.gz")
-
 	// check the output directory is writeable
 	if _, err := os.Stat(dataDir); os.IsNotExist(err) {
 		if err := os.MkdirAll(dataDir, os.ModePerm); err != nil {
@@ -61,12 +58,25 @@ func updateGeoLite2Country() {
 		os.Exit(1)
 	}
 
+	// use a unique, exclusively created temporary file rather than a fixed
+	// path in the shared temp directory, which could be pre-created or
+	// symlinked by another local user
+	tmpFile, err := os.CreateTemp("", "goiplookup-*.tar.gz")
+	if err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+	gzFile := tmpFile.Name()
+	_ = tmpFile.Close()
+
 	if err := downloadToFile(gzFile, dbUpdateURL); err != nil {
+		_ = os.Remove(gzFile)
 		fmt.Println(err)
 		os.Exit(1)
 	}
 
 	if err := extractDatabaseFile(dataDir, gzFile); err != nil {
+		_ = os.Remove(gzFile)
 		fmt.Println(err)
 		os.Exit(1)
 	}
