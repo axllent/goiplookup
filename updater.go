@@ -104,7 +104,7 @@ func requiresDBUpdate(updateURL string) (bool, error) {
 
 	res, err := http.Head(updateURL)
 	if err != nil {
-		return false, err
+		return false, redactURLError(err)
 	}
 
 	lmHdr := res.Header.Get("last-modified")

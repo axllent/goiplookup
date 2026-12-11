@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -94,23 +95,12 @@ func lookupAddr(lookup string) {
 
 // DownloadToFile downloads a URL to a file
 func downloadToFile(filepath string, uri string) error {
-	debugURI := uri
-	u, err := url.Parse(uri)
-	if err != nil {
-		return err
-	}
-	q := u.Query()
-	if q.Get("license_key") != "" {
-		// remove key from debug
-		debugURI = strings.ReplaceAll(debugURI, q.Get("license_key"), "xxxxxxxxxx")
-	}
-
-	verbose(fmt.Sprintf("Downloading %s", debugURI))
+	verbose(fmt.Sprintf("Downloading %s", redactLicenseKey(uri)))
 
 	// Get the data
 	resp, err := http.Get(uri)
 	if err != nil {
-		return err
+		return redactURLError(err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -123,6 +113,32 @@ func downloadToFile(filepath string, uri string) error {
 
 	// Write the body to file
 	_, err = io.Copy(out, resp.Body)
+	return err
+}
+
+// redactLicenseKey masks the license_key query parameter in a URL
+func redactLicenseKey(uri string) string {
+	u, err := url.Parse(uri)
+	if err != nil {
+		return "[invalid URL]"
+	}
+	q := u.Query()
+	if q.Has("license_key") {
+		q.Set("license_key", "xxxxxxxxxx")
+		u.RawQuery = q.Encode()
+	}
+
+	return u.String()
+}
+
+// redactURLError masks the license key in the URL that net/http
+// includes in its errors, so it is not printed or logged
+func redactURLError(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		ue.URL = redactLicenseKey(ue.URL)
+	}
+
 	return err
 }
 
