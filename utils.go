@@ -145,21 +145,15 @@ func redactURLError(err error) error {
 // IsFile returns if a path is a file
 func isFile(path string) bool {
 	info, err := os.Stat(path)
-	if os.IsNotExist(err) || !info.Mode().IsRegular() {
-		return false
-	}
 
-	return true
+	return err == nil && info.Mode().IsRegular()
 }
 
 // IsDir returns whether a path is a directory
 func isDir(path string) bool {
 	info, err := os.Stat(path)
-	if os.IsNotExist(err) || !info.IsDir() {
-		return false
-	}
 
-	return true
+	return err == nil && info.IsDir()
 }
 
 // Verbose displays debug information with `-v`
