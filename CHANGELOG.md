@@ -2,6 +2,9 @@
 
 ## [0.3.4]
 
+- Build release binaries with GitHub Actions, published as `.tar.gz` archives
+- Switch self-updater to ghru v2
+- Drop GO386=softfloat from 386 builds (SSE2 now required)
 - Detect failed database downloads and replace database atomically
 - Fix nil pointer panic in isFile and isDir
 - Redact licence key from network error messages

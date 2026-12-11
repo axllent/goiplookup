@@ -1,0 +1,41 @@
+on:
+  release:
+    types: [created]
+
+name: Build & release
+jobs:
+  releases-matrix:
+    name: Release Go Binary
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload release assets
+    strategy:
+      matrix:
+        goos: [linux, darwin]
+        goarch: ["386", amd64, arm, arm64]
+        exclude:
+          - goarch: "386"
+            goos: darwin
+          - goarch: arm
+            goos: darwin
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    # build the binaries
+    - uses: wangyoucao577/go-release-action@v1.55
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        goos: ${{ matrix.goos }}
+        goarch: ${{ matrix.goarch }}
+        binary_name: "goiplookup"
+        pre_command: export CGO_ENABLED=0
+        asset_name: goiplookup-${{ matrix.goos }}-${{ matrix.goarch }}
+        extra_files: LICENSE README.md
+        md5sum: false
+        overwrite: true
+        # LICENSEKEY is a repository secret: when unset (e.g. in forks) the
+        # binary is built without an embedded GeoLite2 license key
+        ldflags: -s -w -X "main.version=${{ github.ref_name }}" -X "main.licenseKey=${{ secrets.LICENSEKEY }}"

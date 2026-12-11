@@ -16,9 +16,25 @@ It currently only supports the free GeoLite2-Country database, and there is no p
 
 ## Installing
 
-Multiple OS/Architecture binaries are supplied with releases. Extract the binary, make it executable, and move it to a location such as `/usr/local/bin`.
+Multiple OS/Architecture binaries are supplied with releases as `.tar.gz` archives (e.g. `goiplookup-linux-amd64.tar.gz`). Extract the `goiplookup` binary and move it to a location such as `/usr/local/bin`.
 
 If you wish to replace an existing defunct implementation of geoiplookup, then simply name the file `geoiplookup`.
+
+### Install via a bash script (Linux & macOS)
+
+Linux & macOS users can install it directly by using:
+
+```bash
+sudo sh < <(curl -sL https://raw.githubusercontent.com/axllent/goiplookup/develop/install.sh)
+```
+
+This installs goiplookup into `/usr/local/bin/goiplookup`. To install it elsewhere, set the `INSTALL_PATH` environment variable:
+
+```bash
+sudo INSTALL_PATH=/usr/bin sh < <(curl -sL https://raw.githubusercontent.com/axllent/goiplookup/develop/install.sh)
+```
+
+Then download the GeoLite2-Country database with `goiplookup db-update` (see [Database updates](#database-updates)).
 
 ## Basic usage
 
@@ -82,12 +98,12 @@ goiplookup db-update
 or if you wish to compile the source code yourself with your key:
 
 ```
-make LICENSEKEY="xxxxxxxx"
+CGO_ENABLED=0 go build -ldflags "-s -w -X main.licenseKey=xxxxxxxx"
 ```
 
 ## Compiling from source
 
-Go >= 1.23 required:
+Go >= 1.26 required:
 
 ```
 go install github.com/axllent/goiplookup@latest
