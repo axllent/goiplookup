@@ -5,9 +5,20 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/axllent/ghru"
+	"github.com/axllent/ghru/v2"
 	flag "github.com/spf13/pflag"
 )
+
+// ghruConfig returns the self-updater configuration. The archive name must
+// match the release assets built by .github/workflows/release-build.yml
+func ghruConfig() ghru.Config {
+	return ghru.Config{
+		Repo:           "axllent/goiplookup",
+		ArchiveName:    "goiplookup-{{.OS}}-{{.Arch}}",
+		BinaryName:     "goiplookup",
+		CurrentVersion: version,
+	}
+}
 
 // Flags
 var (
@@ -43,9 +54,10 @@ func main() {
 	if showVersion {
 		fmt.Printf("Version %s\n", version)
 
-		latest, _, _, err := ghru.Latest("axllent/goiplookup", "goiplookup")
-		if err == nil && ghru.GreaterThan(latest, version) {
-			fmt.Printf("Update available: %s\nRun `%s self-update` to update\n", latest, os.Args[0])
+		conf := ghruConfig()
+		latest, err := conf.Latest()
+		if err == nil && latest.IsNewerThan(version) {
+			fmt.Printf("Update available: %s\nRun `%s self-update` to update\n", latest.Tag, os.Args[0])
 		}
 		os.Exit(0)
 	}
@@ -63,12 +75,13 @@ func main() {
 		updateGeoLite2Country()
 	case "self-update":
 		// update app if needed
-		rel, err := ghru.Update("axllent/goiplookup", "goiplookup", version)
+		conf := ghruConfig()
+		rel, err := conf.SelfUpdate()
 		if err != nil {
 			fmt.Println(err.Error())
 			os.Exit(1)
 		}
-		fmt.Printf("Updated %s to version %s\n", os.Args[0], rel)
+		fmt.Printf("Updated %s to version %s\n", os.Args[0], rel.Tag)
 		os.Exit(0)
 	default:
 		// lookup ip/hostname
