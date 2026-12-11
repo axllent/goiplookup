@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.4]
+
+- Detect failed database downloads and replace database atomically
+- Fix nil pointer panic in isFile and isDir
+- Redact licence key from network error messages
+- Use unique temporary file for database downloads
+- Update Go dependencies
+
 ## [0.3.3]
 
 - Update Go dependencies

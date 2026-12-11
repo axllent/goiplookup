@@ -1,7 +1,5 @@
 # GoIPLookup - geoiplookup for GeoLite2 written in Go
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/axllent/goiplookup)](https://goreportcard.com/report/github.com/axllent/goiplookup)
-
 GoIPLookup is a geoiplookup replacement for the [free MaxMind GeoLite2-Country](https://dev.maxmind.com/geoip/geoip2/geolite2/),
 written in [Go](https://golang.org/).
 
@@ -9,12 +7,12 @@ It currently only supports the free GeoLite2-Country database, and there is no p
 
 ## Features
 
--   Drop-in replacement for the now defunct `geoiplookup` utility, simply rename it
--   Works with the current MaxMind database format (mmdd)
--   IPv4, IPv6 and fully qualified domain name (FQDN) support
--   Options to return just the country iso (`NZ`) or country name (`New Zealand`), rather than the full `GeoIP Country Edition: NZ, New Zealand`
--   Built-in database update support (see [Database updates](#database-updates))
--   Built-in self updater (if new release is available)
+- Drop-in replacement for the now defunct `geoiplookup` utility, simply rename it
+- Works with the current MaxMind database format (mmdd)
+- IPv4, IPv6 and fully qualified domain name (FQDN) support
+- Options to return just the country iso (`NZ`) or country name (`New Zealand`), rather than the full `GeoIP Country Edition: NZ, New Zealand`
+- Built-in database update support (see [Database updates](#database-updates))
+- Built-in self updater (if new release is available)
 
 ## Installing
 
