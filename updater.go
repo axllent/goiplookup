@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"path"
@@ -106,6 +105,11 @@ func requiresDBUpdate(updateURL string) (bool, error) {
 	if err != nil {
 		return false, redactURLError(err)
 	}
+	_ = res.Body.Close()
+
+	if res.StatusCode != http.StatusOK {
+		return false, fmt.Errorf("update check failed: %s", res.Status)
+	}
 
 	lmHdr := res.Header.Get("last-modified")
 	if lmHdr == "" {
@@ -139,6 +143,7 @@ func extractDatabaseFile(dst string, tarGz string) error {
 	if err != nil {
 		return err
 	}
+	defer func() { _ = r.Close() }()
 
 	gzr, err := gzip.NewReader(r)
 	if err != nil {
@@ -152,9 +157,9 @@ func extractDatabaseFile(dst string, tarGz string) error {
 		header, err := tr.Next()
 
 		switch {
-		// if no more files are found return
+		// the archive ended without containing the database
 		case err == io.EOF:
-			return nil
+			return errors.New("GeoLite2-Country.mmdb not found in downloaded archive")
 		// return any other error
 		case err != nil:
 			return err
@@ -172,38 +177,45 @@ func extractDatabaseFile(dst string, tarGz string) error {
 		case tar.TypeReg:
 
 			if re.Match([]byte(target)) {
-				outFile := filepath.Join(dst, "GeoLite2-Country.mmdb")
-
-				// tmpFile is used to first ensure the extracted database is valid before replacing the previous one
-				tmpFile, err := os.CreateTemp("", "testDBFile")
-				if err != nil {
-					log.Fatal(err)
-				}
-				defer func() { _ = os.Remove(tmpFile.Name()) /* clean up*/ }()
-
-				verbose(fmt.Sprintf("Copy GeoLite2-Country.mmdb to %s for testing", tmpFile.Name()))
-				if _, err := io.Copy(tmpFile, tr); err != nil {
-					return err
-				}
-
-				db, err := geoip2.Open(tmpFile.Name())
-				if err != nil {
-					return fmt.Errorf("downloaded GeoLite2-Country.mmdb database (%s) corrupt, aborting updating", tmpFile.Name())
-				}
-				_ = db.Close()
-
-				verbose(fmt.Sprintf("Copy %s to %s", tmpFile.Name(), outFile))
-
-				input, err := os.ReadFile(tmpFile.Name())
-				if err != nil {
-					return err
-				}
-
-				err = os.WriteFile(outFile, input, 0644)
-				if err != nil {
-					return err
-				}
+				return installDatabase(tr, filepath.Join(dst, "GeoLite2-Country.mmdb"))
 			}
 		}
 	}
+}
+
+// installDatabase writes the database to a temporary file in the same
+// directory as outFile, validates it, then atomically renames it over
+// outFile so readers never see a partially written database
+func installDatabase(src io.Reader, outFile string) error {
+	tmpFile, err := os.CreateTemp(filepath.Dir(outFile), ".GeoLite2-Country.mmdb.*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmpFile.Name()
+	// no-op once the file has been renamed
+	defer func() { _ = os.Remove(tmpName) }()
+
+	verbose(fmt.Sprintf("Copy GeoLite2-Country.mmdb to %s for testing", tmpName))
+	if _, err := io.Copy(tmpFile, src); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+	if err := tmpFile.Close(); err != nil {
+		return err
+	}
+
+	db, err := geoip2.Open(tmpName)
+	if err != nil {
+		return errors.New("downloaded GeoLite2-Country.mmdb database corrupt, aborting update")
+	}
+	_ = db.Close()
+
+	// os.CreateTemp creates files as 0600
+	if err := os.Chmod(tmpName, 0644); err != nil {
+		return err
+	}
+
+	verbose(fmt.Sprintf("Move %s to %s", tmpName, outFile))
+
+	return os.Rename(tmpName, outFile)
 }

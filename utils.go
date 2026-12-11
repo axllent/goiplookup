@@ -104,6 +104,10 @@ func downloadToFile(filepath string, uri string) error {
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("download failed: %s", resp.Status)
+	}
+
 	// Create the file
 	out, err := os.Create(filepath)
 	if err != nil {
